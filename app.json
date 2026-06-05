@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Task Manager",
+    "slug": "taskmanager-mobile",
+    "version": "1.0.0",
+    "scheme": "taskmanager",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": ["expo-router"],
+    "splash": {
+      "backgroundColor": "#111111",
+      "resizeMode": "contain"
+    },
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.example.taskmanager" },
+    "android": { "package": "com.example.taskmanager" }
+  }
+}
