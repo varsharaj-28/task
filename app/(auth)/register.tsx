@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { View, Text, TextInput, Pressable, StyleSheet, Alert, ActivityIndicator, ScrollView } from "react-native";
 import { Link, useRouter } from "expo-router";
-import { signUp, generateAndSendOTP } from "@/lib/auth";
+import { supabase } from "@/lib/supabase";
+import { signUp } from "@/lib/auth";
 
 export default function Register() {
   const router = useRouter();
@@ -28,12 +29,14 @@ export default function Register() {
       const data = await signUp(email.trim(), password, fullName.trim());
       const userId = data.user?.id;
       if (!userId) throw new Error("Failed to get user ID");
-      await generateAndSendOTP(userId, email.trim(), fullName.trim());
-      router.replace({
-        pathname: "/(auth)/verify",
-        params: { email: email.trim(), userId, fullName: fullName.trim() },
-      });
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (signInError) throw signInError;
+      router.replace("/(app)");
     } catch (e: any) {
+      if (e.message?.toLowerCase().includes("already exists") || e.message?.toLowerCase().includes("already registered")) {
+        const { error: loginErr } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (!loginErr) { router.replace("/(app)"); return; }
+      }
       Alert.alert("Sign-up failed", e.message);
     } finally {
       setLoading(false);

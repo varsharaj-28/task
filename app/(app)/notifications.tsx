@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { View, Text, FlatList, Pressable, StyleSheet, ActivityIndicator } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { listNotifications, markRead, markAllRead, subscribeNotifications, getNotificationIcon } from "@/lib/notifications";
-import { supabase } from "@/lib/supabase";
+import { supabase, type Notification } from "@/lib/supabase";
 
 export default function Notifications() {
   const qc = useQueryClient();
@@ -19,7 +19,7 @@ export default function Notifications() {
 
   if (isLoading) return <View style={s.center}><ActivityIndicator /></View>;
 
-  const unreadCount = data.filter((n) => !n.read).length;
+  const unreadCount = data.filter((n: Notification) => !n.read).length;
 
   return (
     <View style={s.container}>

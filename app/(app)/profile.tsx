@@ -7,7 +7,7 @@ import { Shield } from "lucide-react-native";
 
 export default function Profile() {
   const router = useRouter();
-  const [profile, setProfile] = useState<{ email: string | null; fullName: string } | null>(null);
+  const [profile, setProfile] = useState<{ email: string | undefined; fullName: string } | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 

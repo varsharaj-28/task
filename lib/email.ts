@@ -26,7 +26,7 @@ export async function sendEmail(to: string, template: EmailTemplate, data: Recor
 
   if (!res.ok) {
     const err = await res.text();
-    throw new EmailDeliveryError(`Failed to send email: ${err}`, to);
+    throw new EmailDeliveryError(`Failed to : ${err}`, to);
   }
 }
 

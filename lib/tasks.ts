@@ -73,7 +73,7 @@ export async function updateTask(
       try {
         validateTransition(current.status, patch.status);
       } catch (err) {
-        captureWithContext(err, {
+        captureWithContext(err as Error, {
           tags: { error_type: "LifecycleValidationError" },
           extra: { taskId: id, from: current.status, to: patch.status, screen: "TaskDetail" },
         });

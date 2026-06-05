@@ -6,12 +6,27 @@
     "scheme": "taskmanager",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router"
+    ],
     "splash": {
       "backgroundColor": "#111111",
       "resizeMode": "contain"
     },
-    "ios": { "supportsTablet": true, "bundleIdentifier": "com.example.taskmanager" },
-    "android": { "package": "com.example.taskmanager" }
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.example.taskmanager"
+    },
+    "android": {
+      "package": "com.example.taskmanager"
+    },
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "959c8fb6-101e-4f19-b763-85ed19d0b4ad"
+      }
+    }
   }
 }

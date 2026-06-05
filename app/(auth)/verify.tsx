@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { View, Text, TextInput, Pressable, StyleSheet, Alert, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { verifyOTP, resendOTP } from "@/lib/auth";
+import { verifyOTP, resendOTP, getPendingPassword, clearPendingPassword } from "@/lib/auth";
+import { supabase } from "@/lib/supabase";
 import { sendEmail } from "@/lib/email";
-import { OTPExpiredError, VerificationCodeError } from "@/lib/errors";
+import { OTPExpiredError, VerificationCodeError, AuthenticationError } from "@/lib/errors";
 
 const OTP_EXPIRY_SECONDS = 300; // 5 minutes
 
@@ -35,7 +36,17 @@ export default function Verify() {
     setLoading(true);
     try {
       await verifyOTP(userId, code);
-      // Send welcome email
+
+      const pw = email ? getPendingPassword(email) : undefined;
+      if (email && pw) {
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password: pw,
+        });
+        if (signInError) throw new AuthenticationError(signInError.message);
+        clearPendingPassword(email);
+      }
+
       if (email && fullName) {
         sendEmail(email, "welcome", { name: fullName }).catch(() => {});
       }

@@ -1,5 +1,11 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
-import { SmtpClient } from "https://deno.land/x/smtp@v0.7.0/mod.ts";
+import nodemailer from "npm:nodemailer@6.9.15";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+};
 
 interface EmailPayload {
   to: string;
@@ -7,20 +13,19 @@ interface EmailPayload {
   data: Record<string, string>;
 }
 
-const client = new SmtpClient();
+function createTransporter() {
+  const host = Deno.env.get("SMTP_HOST");
+  if (!host) return null;
 
-async function ensureConnected() {
-  try {
-    await client.connect({
-      hostname: Deno.env.get("SMTP_HOST")!,
-      port: parseInt(Deno.env.get("SMTP_PORT") ?? "587"),
-      username: Deno.env.get("SMTP_USER")!,
-      password: Deno.env.get("SMTP_PASSWORD")!,
-      tls: true,
-    });
-  } catch {
-    // Already connected
-  }
+  return nodemailer.createTransport({
+    host,
+    port: parseInt(Deno.env.get("SMTP_PORT") ?? "587"),
+    secure: Deno.env.get("SMTP_PORT") === "465",
+    auth: {
+      user: Deno.env.get("SMTP_USER") ?? "",
+      pass: Deno.env.get("SMTP_PASSWORD") ?? "",
+    },
+  });
 }
 
 function getTemplate(template: string, data: Record<string, string>): { subject: string; html: string } {
@@ -75,6 +80,7 @@ function getTemplate(template: string, data: Record<string, string>): { subject:
               <div style="background: #fff; border-left: 4px solid #10b981; padding: 12px 16px; margin: 16px 0;">
                 <p style="margin: 0; font-weight: 600; font-size: 16px;">${data.task_title}</p>
               </div>
+              <p style="color: #555; line-height: 1.6;">Keep up the great work!</p>
             </div>
           </div>
         `,
@@ -100,24 +106,32 @@ function getTemplate(template: string, data: Record<string, string>): { subject:
 }
 
 serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders, status: 204 });
+  }
+
   try {
     const payload: EmailPayload = await req.json();
     const { to, template, data } = payload;
 
+    const transporter = createTransporter();
+    if (!transporter) {
+      throw new Error("SMTP not configured. Set SMTP_HOST, SMTP_USER, SMTP_PASSWORD env vars.");
+    }
+
     const from = Deno.env.get("SMTP_FROM") ?? "noreply@taskmanager.app";
     const { subject, html } = getTemplate(template, data);
 
-    await ensureConnected();
-    await client.send({ from, to, subject, content: html, html });
+    await transporter.sendMail({ from, to, subject, html });
 
     return new Response(JSON.stringify({ success: true }), {
-      headers: { "Content-Type": "application/json" },
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 200,
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Email sending failed:", error);
     return new Response(JSON.stringify({ error: error.message }), {
-      headers: { "Content-Type": "application/json" },
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 500,
     });
   }

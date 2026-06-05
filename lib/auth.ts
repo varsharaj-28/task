@@ -3,20 +3,42 @@ import { AuthenticationError, VerificationCodeError, OTPExpiredError } from "./e
 import { sendEmail } from "./email";
 import { captureWithContext } from "./sentry";
 
+const _pendingPassword: Record<string, string> = {};
+
+export function storePendingPassword(email: string, password: string) {
+  _pendingPassword[email] = password;
+}
+
+export function getPendingPassword(email: string): string | undefined {
+  return _pendingPassword[email];
+}
+
+export function clearPendingPassword(email: string) {
+  delete _pendingPassword[email];
+}
+
 export async function signUp(email: string, password: string, fullName: string) {
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: { data: { full_name: fullName } },
-  });
-  if (error) {
-    captureWithContext(error, {
+  const res = await fetch(
+    `${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/auth-signup`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, fullName }),
+    }
+  );
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    captureWithContext(new Error(data.error), {
       tags: { error_type: "RegistrationFailure" },
       extra: { email, screen: "Register" },
     });
-    throw new AuthenticationError(error.message, data?.user?.id, email);
+    throw new AuthenticationError(data.error ?? "Sign-up failed", undefined, email);
   }
-  return data;
+
+  storePendingPassword(email, password);
+  return { user: data.user } as any;
 }
 
 export async function signIn(email: string, password: string) {
